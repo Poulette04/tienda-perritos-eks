@@ -26,6 +26,12 @@ jobs:
         aws-region: us-east-1
 
 
+    - name: Definir variables AWS
+      run: |
+        echo "AWS_ACCOUNT_ID=894707087633" >> $GITHUB_ENV
+        echo "AWS_REGION=us-east-1" >> $GITHUB_ENV
+
+
     - name: Login AWS ECR
       uses: aws-actions/amazon-ecr-login@v2
 
@@ -49,3 +55,44 @@ jobs:
         docker build \
         -t tienda-db:latest \
         ./db
+
+
+    - name: Etiquetar imagenes para ECR
+      run: |
+        docker tag tienda-backend:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/tienda-backend:eks-v1
+
+        docker tag tienda-frontend:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/tienda-frontend:eks-v1
+
+        docker tag tienda-db:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/tienda-db:eks-v1
+
+
+    - name: Subir imagenes a ECR
+      run: |
+        docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/tienda-backend:eks-v1
+
+        docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/tienda-frontend:eks-v1
+
+        docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/tienda-db:eks-v1
+
+
+    - name: Configurar acceso EKS
+      run: |
+        aws eks update-kubeconfig \
+        --region us-east-1 \
+        --name tienda-perritos-eks
+
+
+    - name: Validar conexion al cluster
+      run: |
+        kubectl get nodes
+
+
+    - name: Deploy Kubernetes
+      run: |
+        kubectl apply -f k8s/
+
+
+    - name: Validar despliegue
+      run: |
+        kubectl get pods -n tienda
+        kubectl get services -n tienda
