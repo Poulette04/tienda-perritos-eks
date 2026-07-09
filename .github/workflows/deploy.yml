@@ -1,0 +1,51 @@
+name: Deploy Tienda Perritos EKS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+
+  build-and-deploy:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+    - name: Descargar codigo
+      uses: actions/checkout@v4
+
+
+    - name: Configurar AWS
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+        aws-region: us-east-1
+
+
+    - name: Login AWS ECR
+      uses: aws-actions/amazon-ecr-login@v2
+
+
+    - name: Construir imagen backend
+      run: |
+        docker build \
+        -t tienda-backend:latest \
+        ./backend
+
+
+    - name: Construir imagen frontend
+      run: |
+        docker build \
+        -t tienda-frontend:latest \
+        ./frontend
+
+
+    - name: Construir imagen base datos
+      run: |
+        docker build \
+        -t tienda-db:latest \
+        ./db
